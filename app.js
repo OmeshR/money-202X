@@ -14,10 +14,10 @@ function defaults(){
   for(let m=0;m<12;m++)txs.push({id:id++,m,type:'income',name:'Monthly income',amt:182420,bnpl:false});
   txs.push({id:id++,m:0,type:'income',name:'Air cooler sale (one-off)',amt:14000,bnpl:false});
   JAN.forEach(j=>txs.push({id:id++,m:0,type:'spending',name:j[0],amt:j[1],bnpl:!!j[3]}));
-  return {sl,txs,nextId:id};
+  return {sl,txs,nextId:id,locked:true};
 }
 let S=load();
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.sl&&d.txs)return d;}catch(e){}return defaults();}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.sl&&d.txs){if(typeof d.locked!=='boolean')d.locked=true;return d;}}catch(e){}return defaults();}
 function save(){localStorage.setItem(KEY,JSON.stringify(S));}
 let cur=0;
 const $=id=>document.getElementById(id);
@@ -54,16 +54,22 @@ function renderSliders(){
   $('sliders').innerHTML=SL.map(s=>{
     const v=S.sl[s[0]];
     return `<div class="slider"><label for="sl-${s[0]}"><span>${s[1]}</span><span id="v-${s[0]}">${f(v)}</span></label>
-      <input type="range" id="sl-${s[0]}" min="0" max="100000" step="500" value="${v}"></div>`;
+      <input type="range" id="sl-${s[0]}" min="0" max="100000" step="500" value="${v}" ${S.locked?'disabled':''}></div>`;
   }).join('');
+  $('lock').checked=!S.locked;
   SL.forEach(s=>{
-    $('sl-'+s[0]).addEventListener('input',e=>{
+    const el=$('sl-'+s[0]);
+    // Label follows the finger; the value is only saved when the finger is lifted.
+    el.addEventListener('input',e=>{$('v-'+s[0]).textContent=f(Number(e.target.value));});
+    el.addEventListener('change',e=>{
       S.sl[s[0]]=Number(e.target.value);
-      $('v-'+s[0]).textContent=f(S.sl[s[0]]);
       save();renderYear();renderMonths();renderDetail();
     });
   });
 }
+$('lock').addEventListener('change',e=>{
+  S.locked=!e.target.checked;save();renderSliders();
+});
 function renderMonths(){
   $('months').innerHTML=[...Array(12)].map((_,i)=>{
     const m=monthNums(i);
